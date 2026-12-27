@@ -78,3 +78,4 @@ export function importDuelLogJson(text) {
   log.hash = duelLogHash(log);
   return log;
 }
+// Revision: header documents the determinism guarantee for replay users.
