@@ -1,6 +1,8 @@
 // BotArena duel engine: sealed-bid delivery orders, fully deterministic.
 // Rules: 30 orders, size 1-5, ceiling 8-28, capacity 24 each, cost 3/unit,
 // lowest valid bid wins, seat A wins ties, sequence played twice seats swapped.
+// Determinism note: no Math.random, no Date — the seed alone fixes every order,
+// bid view and hash, so a replay from the seed reproduces the duel exactly.
 export function seededRandom(seed) {
   let s = (seed >>> 0) || 1;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
