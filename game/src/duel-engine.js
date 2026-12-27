@@ -29,7 +29,8 @@ export function playHalf(orders, botSeatA, botSeatB, seed, half) {
     const bids = state.map((p, seat) => {
       const view = { order, ordersLeft: 30 - i, myCapacity: p.capacity, myScore: p.score,
         opponentCapacity: state[1 - seat].capacity, opponentScore: state[1 - seat].score,
-        cost: order.size * 3, seed, half, seat };
+        cost: order.size * 3, seed, half, seat,
+        history: rows.slice() }; // public record of this half so far (both bids revealed)
       const bid = p.bot.bid(view);
       return validBid(bid, order, p.capacity) ? bid : null;
     });
@@ -75,7 +76,22 @@ export function exportDuelLogJson(log) { return JSON.stringify(log, null, 2); }
 export function importDuelLogJson(text) {
   const log = JSON.parse(text);
   if (!log || !Array.isArray(log.half1) || !Array.isArray(log.half2)) throw new Error('not a duel log');
+  const claimed = log.hash;
   log.hash = duelLogHash(log);
+  log.hashVerified = claimed === undefined || claimed === log.hash; // tamper check on import
   return log;
+}
+// Per-bot summary over both halves: orders won, capacity spent, profit per unit.
+export function duelStats(log) {
+  const stats = { [log.botX]: { won: 0, spent: 0, profit: 0 }, [log.botY]: { won: 0, spent: 0, profit: 0 } };
+  const tally = (rows, nameA, nameB) => rows.forEach((r) => {
+    if (r.winner === null) return;
+    const s = stats[r.winner === 0 ? nameA : nameB];
+    s.won++; s.spent += r.size; s.profit += r.profit;
+  });
+  tally(log.half1, log.botX, log.botY);
+  tally(log.half2, log.botY, log.botX); // seats swapped in half 2
+  for (const s of Object.values(stats)) s.perUnit = s.spent ? +(s.profit / s.spent).toFixed(2) : 0;
+  return stats;
 }
 // Revision: header documents the determinism guarantee for replay users.
